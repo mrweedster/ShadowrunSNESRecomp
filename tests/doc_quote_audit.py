@@ -403,7 +403,154 @@ def main():
              ("tests/out/openprobe/user_open_probe.log",
               "evidence/artifacts/macos_user_open.md"),
              ("tests/out/doc_audit/doc_quote_audit.log",
-              "evidence/artifacts/doc_quote_audit.md")]
+              "evidence/artifacts/doc_quote_audit.md"),
+             ("tests/out/winrun/last_run_report.json",
+              "evidence/artifacts/windows_last_run_report_20261122.json"),
+             ("tests/out/winrun/shadowrun-universal-0.1.0-windows-x64.zip.sha256",
+              "evidence/artifacts/windows_package_zip_sha256_20261122.txt"),
+             ("tests/out/winrun/answers_20261122.log",
+              "evidence/artifacts/windows_answers_20261122.md"),
+             # the SSH probe round on the tester's own box: the witness, plus the nine
+             # run reports it re-derives itself, so a quoted breadcrumb can be checked
+             # without reaching that machine
+             ("tests/out/winprobe/ssh_probes_20261122.log",
+              "evidence/artifacts/windows_ssh_probes_20261122.md"),
+             ("tests/out/winprobe/raw/A_gamepad_usa.report.json",
+              "evidence/artifacts/windows_probe_a_gamepad_report_20261122.json"),
+             ("tests/out/winprobe/raw/B_unregistered.report.json",
+              "evidence/artifacts/windows_probe_b_unregistered_report_20261122.json"),
+             ("tests/out/winprobe/raw/C1_saveslot.report.json",
+              "evidence/artifacts/windows_probe_c1_saveslot_report_20261122.json"),
+             ("tests/out/winprobe/raw/C2_loadslot.report.json",
+              "evidence/artifacts/windows_probe_c2_loadslot_report_20261122.json"),
+             ("tests/out/winprobe/raw/D_control.report.json",
+              "evidence/artifacts/windows_probe_d_control_report_20261122.json"),
+             ("tests/out/winprobe/raw/F1_pair_pre.report.json",
+              "evidence/artifacts/windows_probe_f1_pair_pre_report_20261122.json"),
+             ("tests/out/winprobe/raw/F2_pair_post.report.json",
+              "evidence/artifacts/windows_probe_f2_pair_post_report_20261122.json"),
+             ("tests/out/winprobe/raw/G0_before.report.json",
+              "evidence/artifacts/windows_probe_g0_before_report_20261122.json"),
+             ("tests/out/winprobe/raw/G1_after.report.json",
+              "evidence/artifacts/windows_probe_g1_after_report_20261122.json"),
+             # probe 7: the same tree built a second time with the frame implementation
+             # set to LLE, plus the two run reports that build produced
+             ("tests/out/winprobe/lle_20261124.log",
+              "evidence/artifacts/windows_lle_frame_path_20261124.md"),
+             ("tests/out/winprobe/raw/lle/lle-run1.report.json",
+              "evidence/artifacts/windows_probe_lle_run1_report_20261124.json"),
+             ("tests/out/winprobe/raw/lle/lle-run2.report.json",
+              "evidence/artifacts/windows_probe_lle_run2_report_20261124.json"),
+             # probe 8: the driver/session matrix and the page-heap pair.  The witness
+             # re-derives everything it quotes, and the crash report it parses is
+             # committed beside it, because that report names the module the fault rip
+             # lands in and nothing else in this tree does.
+             ("tests/out/winprobe/heap_crash_20261124.log",
+              "evidence/artifacts/windows_heap_crash_20261124.md"),
+             ("tests/out/winprobe/raw/crash/HB_after.report.json",
+              "evidence/artifacts/windows_probe_8b_fault_report_20261124.json"),
+             # probe 9: the [Graphics] Renderer pair on a probe-local copy of the
+             # Release tree.  The report parsed here is committed for the same reason
+             # as probe 8's: it names the module and offset of the second caught fault,
+             # and it is also the report that ties the rounds together, because probe 9's
+             # pre-run copy of the report file equals probe 8's clean variant D report.
+             ("tests/out/winprobe/output_20261124.log",
+              "evidence/artifacts/windows_output_bisection_20261124.md"),
+             ("tests/out/winprobe/raw/output/OH_after.report.json",
+              "evidence/artifacts/windows_probe_9h_fault_report_20261124.json"),
+             # probes 10 and 11: what the OS reports for a read fault at a given
+             # address, and the crash post-mortem files read off the box.  The dump
+             # itself and the two fetched DLLs stay scratch (gitignored, digest-pinned
+             # in the log), because the witness re-derives everything quoted from them
+             # and the two SEH reports it cross-checks against are committed above.
+             ("tests/out/winprobe/crash_artifacts_20261124.log",
+              "evidence/artifacts/windows_crash_artifacts_20261124.md"),
+              # probe 12: the three-edition boot matrix, re-derived offline from the
+              # fetched box log, the seven tee logs and the three 240-frame state dumps.
+              # The dumps themselves stay scratch (gitignored, digest-pinned in the log)
+              # because the witness quotes the cells and per-file digests out of them.
+              ("tests/out/winprobe/boot_matrix_20261124.log",
+               "evidence/artifacts/windows_boot_matrix_20261124.md"),
+             # probe 13: the console-session crash pair, re-derived offline from the
+             # fetched box logs of five passes, the five tee logs, the four run reports
+             # and the harvested post-mortem pair.  The minidump, its parsed text and
+             # the fetched driver PE stay scratch (gitignored, digest-pinned in the
+             # log), because the witness re-derives every dump and PE line it quotes.
+             ("tests/out/winprobe/console_session_20261124.log",
+              "evidence/artifacts/windows_console_session_20261124.md"),
+             # probe 14: the presenter trail matrix, re-derived offline from the fetched
+             # box log, the nine tee logs, the two run reports, the harvested post-mortem
+             # pair and the two source files the probe grepped on the box.  The minidump,
+             # its parsed text, the fetched driver PE and the source files themselves stay
+             # scratch (gitignored, digest-pinned in the log), because the witness
+             # re-derives every dump, PE and source line it quotes.
+             ("tests/out/winprobe/trail_matrix_20261125.log",
+              "evidence/artifacts/windows_presenter_trail_20261125.md"),
+             # probe 15: the fork rate of one cell over twelve repeats, plus the offline
+             # cross-site read of the post-mortems the pass caught (four dumps) and the
+             # driver's own .pdata exception directory.  Re-derived offline from the
+             # fetched box log, the seventeen tee logs, the three run reports, the two
+             # harvested post-mortem sets, the three earlier dumps and the fetched driver
+             # PE.  The dumps, the driver file and the fetched probe copy stay scratch
+             # (gitignored, digest-pinned in the log), because the witness re-derives
+             # every dump, PE and breadcrumb line it quotes.
+             ("tests/out/winprobe/fork_rate_20261125.log",
+              "evidence/artifacts/windows_presenter_fork_rate_20261125.md"),
+              # probe 16: build provenance of the trees the shipped build sits on, plus the
+              # offline read of the build tree's own glue (cache, generated project file,
+              # MSBuild command logs, COFF objects, and the exe's PE, import and exception
+              # tables) and of the crash-capture sources staged from both checkouts.
+              # Re-derived offline from the fetched box log and the 54 staged files it names,
+              # the exe of record already on this host, and the two post-mortems probe 15
+              # left.  The staged copies and the fetched probe copy stay scratch (gitignored,
+              # digest-pinned in the log), because the witness re-hashes all 54 and re-derives
+              # every PE, tlog and source line it quotes.
+              ("tests/out/winprobe/build_provenance_20261125.log",
+               "evidence/artifacts/windows_build_provenance_20261125.md"),
+              # probe 17: the shape of a crash capture measured as a rate - sixty-five runs
+              # in one pass of one probe revision (forty opengl repeats, twenty with the
+              # Renderer key removed, five software) - plus the offline read of the six
+              # captures that pass left, each one's tee-log banner, run report and minidump
+              # set against the others, and against the display driver file already fetched
+              # by an earlier probe.  Re-derived offline from the fetched box log, the
+              # sixty-five tee logs, the thirteen run reports, the sixty-five post-mortem
+              # directories and that driver file.  The dumps, the driver and the fetched
+              # probe copy stay scratch (gitignored, digest-pinned in the log), because the
+              # witness re-derives every rate, size, digest, dump and PE line it quotes.
+              ("tests/out/winprobe/dump_shape_20261125.log",
+               "evidence/artifacts/windows_dump_shape_20261125.md"),
+              # probe 18: the starting-state contrast - one configuration run one hundred
+              # eight times in one pass of one probe revision, from five probe-local copies
+              # of the shipped tree held in five different starting states (as shipped, with
+              # the saves removed, with two extra save slots, with the previous round's
+              # post-mortem pair re-planted before every run, and left uncleaned between
+              # runs), each run's own post-mortem, WER inventory and planted-file readings
+              # harvested inside its own block, plus the offline read of the twenty-six
+              # captures the pass left.  Re-derived offline from the fetched box log, the
+              # one hundred eight tee logs, the twenty-five run reports, the post-mortem
+              # directories, the seed pair and the driver file already fetched by an earlier
+              # probe.  The dumps and the fetched probe copy stay scratch (gitignored,
+              # digest-pinned in the log), because the witness re-derives every rate, size,
+              # digest, cross-tabulation, module record and PE line it quotes.
+              ("tests/out/winprobe/starting_state_20261125.log",
+               "evidence/artifacts/windows_starting_state_20261125.md"),
+              # probe 19: one pass, four conditions, one hundred eight runs.  Re-derived offline
+              # from the fetched box log, the one hundred eight tee logs, the forty run reports,
+              # the twenty-eight post-mortem pairs and the copy of the exe of record the pass
+              # staged for itself.  The dumps and that staged copy stay scratch (gitignored,
+              # digest-pinned in the log), because the witness re-derives every rate, cross-
+              # tabulation, module record, byte scan and disassembly line it quotes.
+              ("tests/out/winprobe/rate_and_audio_cell_20261126.log",
+               "evidence/artifacts/windows_rate_and_audio_cell_20261126.md"),
+              # probe 20: the source round.  Re-derived offline from the fetched probe log, the
+              # two hundred fifty staged source copies and their digests, the copy of the exe of
+              # record the pass staged for itself, and probe 19's twenty-eight post-mortem pairs.
+              # The staged corpus and the dumps stay scratch (gitignored, digest-pinned in the
+              # log), because the witness re-derives every count, comparison, patch verdict,
+              # source fence, stack-window line, header field, import name and disassembly line
+              # it quotes, and prints the pinned digests of both the probe and the session log.
+              ("tests/out/winprobe/framework_sources_20261126.log",
+               "evidence/artifacts/windows_framework_sources_20261126.md")]
     cited_arts = set(re.findall(r"evidence/artifacts/[A-Za-z0-9_-]+\.md",
                                 "\n".join(lines[start - 1:end])))
     for art in sorted(cited_arts - {p[1] for p in pairs}):

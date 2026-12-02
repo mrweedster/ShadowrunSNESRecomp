@@ -39,7 +39,7 @@ on:
       snesrecomp_repository:
         description: "owner/name of the snesrecomp checkout to build against"
         type: string
-        default: "RetroPortingToolKit/snesrecomp"
+        default: "mrweedster/snesrecomp"
       snesrecomp_ref:
         description: "framework commit or tag (empty = the pin in framework_pins.txt)"
         type: string

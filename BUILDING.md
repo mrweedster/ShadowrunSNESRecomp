@@ -29,21 +29,27 @@ statically unless a package is found.
 ## 1. Get the framework
 
 ```sh
-git clone <your snesrecomp remote> snesrecomp
+git clone https://github.com/mrweedster/snesrecomp.git snesrecomp
 git -C snesrecomp checkout "$(sed -n 's/^snesrecomp=//p' framework_pins.txt)"
-git -C snesrecomp apply "$PWD/tools/mouse_mod_framework.patch"
-git -C snesrecomp apply "$PWD/tools/msvc_program_module_framework.patch"
-git -C snesrecomp apply "$PWD/tools/interp_fused_rom_read_framework.patch"
 ```
 
-All three patches are required. They add the mouse controls, make the program
-modules' registration survive an MSVC Release link, and fuse the interpreter's
-duplicate ROM mapping lookup (the port's largest guest-CPU win). CMake stops
-before compiling if a patch is missing and prints the exact `git apply` command.
+That fork is the framework snapshot this port was qualified against, with the
+port's framework changes already committed: the mouse controls, the program
+modules' registration surviving an MSVC Release link, the interpreter's fused
+ROM mapping lookup (the port's largest guest-CPU win), the multi-edition
+program-module support, and the PPU guest-state fix behind the current
+builds. CMake still verifies those features are present and stops before
+compiling if they are not.
+
+Building from the original RetroPortingToolKit checkout instead is possible
+but legacy: check out the historical pin `773285b8210f2254ae87d0a14113980fb36990ad`
+and apply `tools/mouse_mod_framework.patch`,
+`tools/msvc_program_module_framework.patch` and
+`tools/interp_fused_rom_read_framework.patch` by hand — that path lacks the
+multi-edition and PPU fixes and will not configure this tree.
 
 The framework is not vendored here: `framework_pins.txt` names the commit the
-port was qualified against, and the patches in `tools/` are what the port adds
-to it. Point CMake at the checkout with `SNESRECOMP_ROOT`.
+port was qualified against. Point CMake at the checkout with `SNESRECOMP_ROOT`.
 
 ## 2. Regenerate from your ROMs
 

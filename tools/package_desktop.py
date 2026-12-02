@@ -390,6 +390,51 @@ def build_info(version: str, platform: str, exe: pathlib.Path, exe_hash: str,
 
 
 
+def strip_tool(platform: str, build: pathlib.Path) -> str:
+    """A strip that understands this artifact's object format, or None.
+
+    Cross-built artifacts must use the matching toolchain's strip; a host
+    strip cannot read a foreign binary.  Look beside the configured compiler
+    first, then on PATH.
+    """
+    if platform.startswith("windows"):
+        names = ["x86_64-w64-mingw32-strip", "llvm-strip"]
+    elif platform.startswith("linux"):
+        names = ["llvm-strip", "x86_64-linux-gnu-strip"]
+    else:
+        return "/usr/bin/strip" if pathlib.Path("/usr/bin/strip").is_file() else None
+    compiler = read_cmake_cache(build).get("CMAKE_C_COMPILER")
+    if compiler:
+        path = pathlib.Path(compiler)
+        for name in names:
+            candidate = path.parent / name
+            if candidate.is_file():
+                return str(candidate)
+    for name in names:
+        found = shutil.which(name)
+        if found:
+            return found
+    return None
+
+
+def strip_binary(path: pathlib.Path, tool: str, platform: str) -> str:
+    """Strip debug/symbol tables from the staged copy, in place.
+
+    Removes no code: the .text bytes are unchanged (verified at review time
+    by hashing dumped sections), it only drops DWARF, symtab and strtab.
+    A stripped macOS binary gets a fresh ad-hoc signature, because Apple's
+    strip invalidates the linker's.
+    """
+    before = path.stat().st_size
+    args = [tool] if platform.startswith("macos") else [tool, "-s"]
+    subprocess.run(args + [str(path)], check=True,
+                   capture_output=True, text=True)
+    if platform.startswith("macos") and shutil.which("codesign"):
+        subprocess.run(["codesign", "--force", "--sign", "-", str(path)],
+                       check=True, capture_output=True, text=True)
+    return f"{before} -> {path.stat().st_size} B with {tool}"
+
+
 def copy_runtime(runtime_dir: pathlib.Path, stage: pathlib.Path,
                  exe: pathlib.Path) -> list[str]:
     copied: list[str] = []
@@ -546,6 +591,9 @@ def main(argv: list[str]) -> int:
                         help="archive format (default: zip on Windows, tar.gz elsewhere)")
     parser.add_argument("--keep-stage", action="store_true",
                         help="leave the staged folder in --dist")
+    parser.add_argument("--no-strip", action="store_true",
+                        help="keep debug/symbol tables in the staged executable "
+                             "(the default strips them: same code, smaller file)")
     args = parser.parse_args(argv)
 
     build = (ROOT / args.build).resolve()
@@ -605,7 +653,6 @@ def main(argv: list[str]) -> int:
 
     rows = edition_rows(tags)
     exe = pick_executable(build, platform, args.exe)
-    exe_hash = sha256(exe)
 
     slug = "shadowrun-embed" if personal else "shadowrun"
     if universal:
@@ -626,6 +673,25 @@ def main(argv: list[str]) -> int:
     stage.mkdir(parents=True)
 
     copied = copy_runtime(exe.parent, stage, exe)
+
+    # Strip debug/symbol tables from the shipped copy: it removes no code
+    # (.text is byte-identical; verified by hashing dumped sections), only
+    # DWARF and the symbol/string tables, which a player never needs.  The
+    # hash recorded in BUILD_INFO is taken *after* this so it names the
+    # bytes the archive actually carries.
+    strip_note = "kept (debug/symbol tables retained: --no-strip)"
+    if not args.no_strip:
+        tool = strip_tool(platform, build)
+        if tool is None:
+            strip_note = "skipped (no strip tool found for this target)"
+        else:
+            try:
+                strip_note = strip_binary(stage / exe.name, tool, platform)
+            except subprocess.CalledProcessError as exc:
+                fail(f"strip of the staged executable failed: "
+                     f"{exc.stderr or exc}")
+    exe_hash = sha256(stage / exe.name)
+
     (stage / "README.txt").write_text(
         readme_text(version, platform, exe.name, personal, rows, universal),
         encoding="utf-8")
@@ -650,6 +716,7 @@ def main(argv: list[str]) -> int:
     print(f"size    : {archive.stat().st_size} B")
     print(f"sha256  : {digest}")
     print(f"members : {members}")
+    print(f"strip   : {strip_note}")
     print(f"smoke   : {smoke}")
     if not args.keep_stage:
         shutil.rmtree(stage)

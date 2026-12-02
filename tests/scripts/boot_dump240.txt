@@ -1,0 +1,9 @@
+# Fixed-length cold boot for the edition boot matrix (probe 12 on the Windows host,
+# evidence/windows_native_run.md section 13).  No inputs, no save state: the guest is
+# left to its own startup for a fixed number of host frames, then the scene state is
+# dumped and the process quits.  Frames are host frames, the same clock `--framedump`
+# counts, so the WRAM tick cell read back from the dump can be compared against the
+# frame the run reported.
+wait 240
+dump b240
+quit

@@ -70,7 +70,13 @@ static SnesDesktopHostGame kGameHost = {
     .game_id             = SNESRECOMP_ROM_GAME_ID,
     .build_version       = SNES_GAME_VERSION,
     .game_info           = &kGameInfo,
-    .num_players         = 2,
+    /* One seat: Shadowrun is single-player. Measured on 22,044 scripted frames
+     * (evidence/joypad_poll_ports.md) that the title reads one pad — port 1's
+     * automatic-read latch ($4218/$4219) about twice a frame, and never
+     * $4016/$4017, port 2's data latches, or the multitap Data2 lines. The SNES
+     * release could put a mouse peripheral on port 2; this port uses the host's
+     * native pointer instead. */
+    .num_players         = 1,
     /* Battery-backed SRAM shows the launcher's SAVES panel. Leave NULL for a
      * title without one. The path is exe-relative; ShadowrunOnRomLoaded
      * switches the root to saves/<edition>/ once the ROM is known. */
