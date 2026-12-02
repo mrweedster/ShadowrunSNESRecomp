@@ -1,9 +1,11 @@
 # Shadowrun (SNES) — native recompilation
 
-An ahead-of-time recompilation of DJ People's *Shadowrun* for the SNES into
-native C: the game's 65816 code is analyzed and re-emitted as compiled
-functions that run directly on your CPU, with the SNES hardware (PPU, SMP,
-cartridge chip) emulated around them. One executable carries all three
+An ahead-of-time recompilation of *Shadowrun* for the SNES — Beam
+Software's 1993 action-RPG, published by Data East (PAL: Laser Beam
+Entertainment), adapted from FASA's tabletop RPG — into native C: the game's
+65816 code is analyzed and re-emitted as compiled functions that run directly
+on your CPU, with the SNES hardware (PPU, SMP, cartridge chip) emulated
+around them. One executable carries all three
 commercial releases — **USA, German and Swedish** — as separately linked
 program modules; the launcher verifies the dump you own and selects the right
 one at boot.
