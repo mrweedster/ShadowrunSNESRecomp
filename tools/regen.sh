@@ -87,15 +87,19 @@ fi
 PYTHON=${PYTHON:-}
 if [ -z "$PYTHON" ]; then
   # Windows App Execution Aliases can exist on PATH without running Python.
+  # The framework's emitter uses 3.10+ syntax at import time and BUILDING.md
+  # requires 3.11+: a 3.9 interpreter (macOS /usr/bin/python3) must not be
+  # picked up silently — it fails later with a confusing traceback.
   for _snes_python in python3 python; do
-    if "$_snes_python" -c 'import sys; sys.exit(sys.version_info[0] != 3)' >/dev/null 2>&1; then
+    if "$_snes_python" -c 'import sys; sys.exit(sys.version_info < (3, 11))' >/dev/null 2>&1; then
       PYTHON=$_snes_python
       break
     fi
   done
 fi
 if [ -z "$PYTHON" ]; then
-  echo "regen.sh: no python3 on PATH" >&2
+  echo "regen.sh: no Python 3.11+ on PATH (the toolchain check above skips older" >&2
+  echo "          interpreters). Install one, or point at it: PYTHON=python3.11 $0" >&2
   exit 1
 fi
 
