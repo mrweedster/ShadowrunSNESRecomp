@@ -20,7 +20,8 @@
       "inherits": "desktop",
       "displayName": "Linux, HLE frame composition",
       "cacheVariables": {
-        "SNESRECOMP_FRAME_IMPL": "HLE"
+        "SNESRECOMP_FRAME_IMPL": "HLE",
+        "CMAKE_BUILD_TYPE": "Release"
       }
     },
     {
