@@ -562,6 +562,21 @@ if [ "$SDL_SHAPE" = dylib ]; then
 fi
 chmod 755 "$C/MacOS/$APP_NAME"
 
+# The bundle icon.  The framework owns the window and SDL sets its class icon at
+# runtime, but the Dock/Finder icon -- and what a downloaded .app shows before it
+# ever launches -- is a bundle resource named by CFBundleIconFile, and that is a
+# packaging decision this script owns.  The .icns is a committed, deterministic
+# artifact (tools/make_icons.py derives it, .ico and the runtime png from the
+# single master assets/shadowrun.jpg), so the bundle carries the game's own art
+# and this step is a copy, not a resample.  It lands in Contents/Resources/
+# BEFORE the plist names it and BEFORE the whole-bundle seal below, so it becomes
+# a sealed resource: codesign --verify --strict (section 1) proves the seal holds
+# with the icon inside, the same proof the .dmg and Gatekeeper legs ride on.
+ICON_SRC="$ROOT/assets/shadowrun.icns"
+[ -f "$ICON_SRC" ] || { echo "missing bundle icon $ICON_SRC -- run tools/make_icons.py (macOS) to regenerate the committed assets/ icon set"; exit 1; }
+BUNDLE_ICON_NAME="AppIcon"
+cp "$ICON_SRC" "$C/Resources/$BUNDLE_ICON_NAME.icns"
+
 min_os="$(otool -l "$C/MacOS/$APP_NAME" | awk '/LC_BUILD_VERSION/{f=1} f && /minos/{print $2; exit}')"
 # The bundle states its own distribution status in its own copyright string, so
 # the claim travels with the bundle rather than living only in the log: Finder's
@@ -586,6 +601,7 @@ cat >"$C/Info.plist" <<PLIST
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleIconFile</key><string>$BUNDLE_ICON_NAME</string>
   <key>LSMinimumSystemVersion</key><string>$min_os</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.adventure-games</string>
   <key>NSHighResolutionCapable</key><true/>
@@ -666,6 +682,7 @@ else
 fi
 say "seal of the whole bundle    $( { codesign --verify --strict "$APP" 2>&1 || true; } | head -1) (empty output is codesign's pass)"
 say "  resource seal written:    $( [ -f "$C/_CodeSignature/CodeResources" ] && echo "Contents/_CodeSignature/CodeResources ($(stat -f%z "$C/_CodeSignature/CodeResources") B)" || echo 'NONE -- the seal did not happen' )"
+say "  bundle icon:              $( { plutil -extract CFBundleIconFile raw "$C/Info.plist" 2>/dev/null || printf '(no CFBundleIconFile)'; } ).icns in Resources: $( [ -f "$C/Resources/$BUNDLE_ICON_NAME.icns" ] && stat -f%z "$C/Resources/$BUNDLE_ICON_NAME.icns" || echo 0 ) B (sealed with the bundle above)"
 say "LSMinimumSystemVersion      $min_os (read from the executable's LC_BUILD_VERSION)"
 # The floor is a property of every Mach-O in the bundle, not just the one the
 # plist names: dyld refuses to load a dylib whose LC_BUILD_VERSION is above the

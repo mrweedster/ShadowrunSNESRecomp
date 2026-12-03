@@ -222,6 +222,28 @@ if(MSVC)
     target_compile_definitions(ShadowrunSNESRecomp PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
 
+# Windows icon resource.  The .exe's Explorer icon (and the fallback the taskbar
+# uses before SDL names its window class) comes from an RT_ICON resource compiled
+# into the image -- packaging, not runtime, and this target's to declare.
+# assets/shadowrun.ico is a committed, deterministic artifact derived from the
+# single master by tools/make_icons.py (a mac step); rc.exe consumes it here, so
+# the Windows build never runs that tool.  rc.exe resolves the .ico relative to
+# the .rc's own directory, and CMake drives rc for a .rc source in the target.
+# A configure before the committed asset exists names the one command that fixes
+# it instead of failing at rc with a missing-file error.
+if(WIN32)
+    enable_language(RC)
+    if(EXISTS "${CMAKE_SOURCE_DIR}/assets/shadowrun.rc")
+        target_sources(ShadowrunSNESRecomp PRIVATE
+            "${CMAKE_SOURCE_DIR}/assets/shadowrun.rc")
+    else()
+        message(FATAL_ERROR
+            "assets/shadowrun.rc is missing; the Windows build cannot carry the "
+            "game icon. Regenerate the committed assets/ icon set with "
+            "tools/make_icons.py (macOS) or restore it from the repository.")
+    endif()
+endif()
+
 # ROM identity. rom_identity*.txt is the one place each edition's digests
 # live: the build turns the stock edition's file into
 # snesrecomp_rom_identity.h for src/main.c, and tools/regen.sh,
@@ -303,6 +325,17 @@ endif()
 snesrecomp_target_mod_catalog(ShadowrunSNESRecomp ${CMAKE_SOURCE_DIR}/mods/preloaded)
 # Any other directory the game reads exe-relative (a translations/ table, ...)
 # is staged with snesrecomp_target_stage_dir, never with a separate ALL target.
+
+# Icon on Linux.  Nothing is staged at build time here.  The three icon
+# artifacts under assets/ (shadowrun.png/.ico/.icns) all describe the same art;
+# staging the whole directory onto a Linux build would drag the .icns and the
+# .ico -- which only the macOS bundle and the Windows resource consume -- into
+# every tarball as dead weight.  The Linux icon is a packaging-time concern that
+# tools/package_desktop.py owns: it stages only the png and writes the
+# .desktop file that names it, in the folder it is already assembling.  Windows
+# carries the icon as a compiled resource (the WIN32 block above); macOS as the
+# bundle's CFBundleIconFile (scripts/package_macos_bundle.sh).  So the game
+# itself reads no exe-relative icon on any platform, and none is staged.
 
 target_include_directories(ShadowrunSNESRecomp PRIVATE
     ${SNESRECOMP_RUNNER_INCLUDE_DIRS}

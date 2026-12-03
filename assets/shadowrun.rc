@@ -1,0 +1,15 @@
+// Windows icon resource for ShadowrunSNESRecomp.
+//
+// The .exe's Explorer icon (and the fallback the taskbar shows before SDL names
+// its window class at runtime) comes from an RT_ICON compiled into the image.
+// This is packaging, not runtime -- the framework owns the window and SDL sets
+// the live window icon, but the file/shell icon is the .exe's own resource, and
+// declaring it is this target's job (see the WIN32 block in CMakeLists.txt).
+//
+// ID 1 is the resource ID the shell reads as the module's primary icon, so it
+// doubles as the app/taskbar fallback. The path is relative to this file, so it
+// travels with the tree; assets/shadowrun.ico is a committed, deterministic
+// artifact that tools/make_icons.py derives from the single master
+// assets/shadowrun.jpg. rc.exe consumes the .ico directly, so a Windows build
+// never runs that tool (which needs macOS sips).
+1 ICON "shadowrun.ico"

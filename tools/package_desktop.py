@@ -58,6 +58,11 @@ from typing import NoReturn
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_EXE = "ShadowrunSNESRecomp"
 
+# The committed square master and the three artifacts tools/make_icons.py derives
+# from it.  A Linux package carries only the png (the .ico and .icns belong to
+# the Windows resource and the macOS bundle).  See stage_linux_icon.
+ASSETS_DIR = ROOT / "assets"
+
 # Names the host reads exe-relative and a package should carry when the build
 # staged them. Missing ones are simply skipped: a tree without mods is valid.
 RUNTIME_DIRS = ("mods", "assets")
@@ -305,6 +310,22 @@ def readme_text(version: str, platform: str, exe_name: str, personal: bool,
             "Keep this folder somewhere you can write to -- not Program Files\n"
             "or /usr -- so the game can save.\n"
         )
+    elif platform.startswith("linux"):
+        state_block = (
+            "Settings and saves live beside the executable: config.ini,\n"
+            "keybinds.ini, rom.cfg and saves/.  Keep this folder somewhere you can\n"
+            "write to -- not /usr -- so the game can save.\n"
+            "\n"
+            "shadowrun.desktop is a menu entry for the game; assets/shadowrun.png\n"
+            "is its icon.  Launched from this folder the entry runs the game; for a\n"
+            "desktop menu, install the entry and the icon with absolute paths:\n"
+            "  D=\"$PWD\"; mkdir -p ~/.local/share/applications \\\n"
+            "      ~/.local/share/icons/hicolor/256x256/apps\n"
+            "  cp assets/shadowrun.png ~/.local/share/icons/hicolor/256x256/apps/\n"
+            "  sed \"s#=./#=$D/#\" shadowrun.desktop \\\n"
+            "      > ~/.local/share/applications/shadowrun.desktop\n"
+            "  update-desktop-database ~/.local/share/applications\n"
+        )
     else:
         state_block = (
             "Settings and saves live beside the executable: config.ini,\n"
@@ -470,6 +491,52 @@ def copy_runtime(runtime_dir: pathlib.Path, stage: pathlib.Path,
             copied.append(name)
 
     return copied
+
+
+def stage_linux_icon(stage: pathlib.Path, platform: str, exe_name: str,
+                     version: str) -> list[str]:
+    """Give a Linux package a desktop entry and the art it names.
+
+    A Linux launcher reaches an icon by path or by an icon-theme name, not by a
+    resource baked into the binary the way a Windows .exe or a macOS .app does,
+    so the portable tarball carries the png plus a .desktop file.  Only the png
+    is staged: assets/ also holds the .ico and .icns, which belong to the Windows
+    resource and the macOS bundle and would be dead weight in a Linux archive.
+
+    The entry is built so `desktop-file-validate` accepts it straight out of the
+    archive: the Icon key names an icon-theme entry (`shadowrun`), not a
+    folder-relative path, which the freedesktop spec rejects.  A relative Exec
+    is spec-legal and resolves when the entry is launched from the extracted
+    folder; README.txt gives the standard install (hicolor theme + applications)
+    that makes the name resolve for a desktop menu.  This is the packaging-time
+    home of the Linux icon -- the build stages no icon, so the game reads none
+    exe-relative on any platform (see the icon note in CMakeLists.txt).
+    """
+    if not platform.startswith("linux"):
+        return []
+
+    icon_src = ASSETS_DIR / "shadowrun.png"
+    if not icon_src.is_file():
+        fail(f"Linux package needs the committed desktop icon {icon_src}; "
+             "regenerate the assets/ icon set with tools/make_icons.py (macOS).")
+
+    (stage / "assets").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(icon_src, stage / "assets" / "shadowrun.png")
+    # Icon=shadowrun is an icon-theme name: it validates clean and resolves once
+    # the png is installed into an icon theme (README.txt shows the one command).
+    (stage / "shadowrun.desktop").write_text(
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        "Version=1.0\n"
+        "Name=Shadowrun\n"
+        f"Comment=Shadowrun, recompiled for the desktop (v{version})\n"
+        f"Exec=./{exe_name}\n"
+        "Icon=shadowrun\n"
+        "Terminal=false\n"
+        "Categories=Game;\n"
+        "Keywords=snes;shadowrun;\n",
+        encoding="utf-8")
+    return ["assets/shadowrun.png", "shadowrun.desktop"]
 
 
 def write_archive(stage: pathlib.Path, stem: str, archive: pathlib.Path,
@@ -698,6 +765,12 @@ def main(argv: list[str]) -> int:
     (stage / "BUILD_INFO.txt").write_text(
         build_info(version, platform, exe, exe_hash, personal, rows, universal),
         encoding="utf-8")
+
+    # The Linux icon and its desktop entry join the folder before it is
+    # archived, so they are counted members and land in the hash/verify path
+    # like every other shipped file.  A no-op on the other platforms, where the
+    # icon is a binary resource (Windows) or a bundle key (macOS).
+    copied += stage_linux_icon(stage, platform, exe.name, version)
 
     archive = dist / f"{stem}.{fmt}"
     write_archive(stage, stem, archive, fmt)
